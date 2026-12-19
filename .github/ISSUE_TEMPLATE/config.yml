@@ -1,8 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: 模块站下载页
-    url: https://modules.lsposed.org/module/io.github.harrysuta.gclean
-    about: 下载最新版本、查看模块介绍
-  - name: LSPosed 收录仓库
-    url: https://github.com/Xposed-Modules-Repo/io.github.harrysuta.gclean
-    about: 由 XposedBot 维护的收录仓库，问题请提到本仓库
+  - name: 新仓库 Snow0xcc/gclean-api100
+    url: https://github.com/Snow0xcc/gclean-api100
+    about: 源码、问题反馈与 GitHub Actions 构建产物

@@ -365,7 +365,7 @@ fun gcleanOpenUrl(ctx: Context, url: String) {
 
 /** 打开源码仓库。 */
 fun gcleanOpenSource(ctx: Context) {
-    gcleanOpenUrl(ctx, "https://github.com/ilhmtfmlt2/gclean")
+    gcleanOpenUrl(ctx, "https://github.com/Snow0xcc/gclean-api100")
 }
 
 

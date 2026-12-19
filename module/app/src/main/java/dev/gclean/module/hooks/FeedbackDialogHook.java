@@ -65,8 +65,14 @@ public final class FeedbackDialogHook {
             if (c == null) {
                 continue;
             }
+            Method m;
             try {
-                Method m = c.getDeclaredMethod("show");
+                m = c.getDeclaredMethod("show");
+            } catch (NoSuchMethodException missing) {
+                // 子类未覆写 show 时继承 Dialog.show，已由 Dialog 挂点覆盖
+                continue;
+            }
+            try {
                 m.setAccessible(true);
                 xposed.deoptimize(m);
                 xposed.hook(m)

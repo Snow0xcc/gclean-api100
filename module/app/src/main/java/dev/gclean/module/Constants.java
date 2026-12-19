@@ -164,7 +164,7 @@ public final class Constants {
 
     private static Map<String, String[]> buildCompat() {
         Map<String, String[]> m = new LinkedHashMap<>();
-        m.put(PKG_HONGGUO, new String[]{"7.2.5.32", "7.4.7.32"});
+        m.put(PKG_HONGGUO, new String[]{"7.2.5.32", "7.4.5.32", "7.4.7.32"});
         return Collections.unmodifiableMap(m);
     }
 

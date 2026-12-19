@@ -1,6 +1,7 @@
 package dev.gclean.module.hooks;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 import dev.gclean.module.Constants;
 import dev.gclean.module.GcleanLog;
@@ -165,6 +166,10 @@ public final class SystemHooks {
             if (!m.getName().equals(mn)) {
                 continue;
             }
+            // 接口/抽象方法无法 hook，实现类上另有具体方法会被单独 hook
+            if (Modifier.isAbstract(m.getModifiers())) {
+                continue;
+            }
             try {
                 xposed.deoptimize(m);
                 xposed.hook(m)
@@ -192,6 +197,9 @@ public final class SystemHooks {
         int n = 0;
         for (Method m : cls.getDeclaredMethods()) {
             if (!m.getName().equals(mn)) {
+                continue;
+            }
+            if (Modifier.isAbstract(m.getModifiers())) {
                 continue;
             }
             try {

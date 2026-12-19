@@ -39,12 +39,12 @@ fun GcleanAboutScreen(
         icon = BuiltinAppIcon(BuiltinAppIcons.DEFAULT_ID),
         links = listOf(
             LinkInfo(
-                "源码仓库 · github.com/ilhmtfmlt2/gclean",
-                "https://github.com/ilhmtfmlt2/gclean",
+                "源码仓库 · github.com/Snow0xcc/gclean-api100",
+                "https://github.com/Snow0xcc/gclean-api100",
             ),
             LinkInfo(
                 "问题反馈 · GitHub Issues",
-                "https://github.com/ilhmtfmlt2/gclean/issues",
+                "https://github.com/Snow0xcc/gclean-api100/issues",
             ),
             LinkInfo(
                 "界面壳子 · SukiSU Nova（GPL-3.0，保留署名与许可）",

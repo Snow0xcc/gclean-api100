@@ -94,7 +94,23 @@ public final class AntiTamperHook {
             }
         }
         if (n == 0) {
-            GcleanLog.d("防反制: UpdateManager.h() 没匹配到（宿主可能改了方法名）");
+            // 7.4.5.32：升级弹窗/更新检查入口为 static void b(Context, com.ss.android.update.z, boolean)
+            for (Method m : cls.getDeclaredMethods()) {
+                if (!"b".equals(m.getName()) || m.getParameterCount() != 3
+                        || m.getReturnType() != void.class) {
+                    continue;
+                }
+                Class<?>[] p = m.getParameterTypes();
+                if (p[0] != android.content.Context.class || p[2] != boolean.class) {
+                    continue;
+                }
+                n += HookUtil.hookNoOp(xposed, m, "antitamper.update.b");
+                GcleanLog.i("防反制: 已短路升级弹窗入口 b(Context, "
+                        + p[1].getSimpleName() + ", boolean)");
+            }
+        }
+        if (n == 0) {
+            GcleanLog.d("防反制: UpdateManager 更新弹窗入口没匹配到（宿主可能改了方法名）");
         }
         return n;
     }

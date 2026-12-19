@@ -4,7 +4,7 @@
 
 拦截项：切集插播、暂停位、片尾、角标、开屏、信息流广告；红包、金币挂件等界面推广元素。激励视频不拦截。
 
-[下载 APK](https://github.com/HarrySuta/gclean/releases/latest) · [模块站](https://modules.lsposed.org/module/io.github.harrysuta.gclean) · [问题反馈](https://github.com/HarrySuta/gclean/issues)
+[下载 APK](https://github.com/Snow0xcc/gclean-api100/releases/latest) · [模块站](https://modules.lsposed.org/module/io.github.harrysuta.gclean) · [问题反馈](https://github.com/Snow0xcc/gclean-api100/issues)
 
 ## 功能
 
@@ -20,7 +20,7 @@
 
 要求 Android 10+、支持 libxposed API 100 的框架（LSPosed 1.9.x / Vector v2.0 等）。
 
-1. [下载 APK](https://github.com/HarrySuta/gclean/releases/latest) 并安装
+1. [下载 APK](https://github.com/Snow0xcc/gclean-api100/releases/latest) 并安装
 2. 在 LSPosed / Vector 中启用本模块
 3. 强行停止红果短剧后重新打开
 
@@ -33,7 +33,7 @@
 | 系统 | Android 10+ |
 | 框架 | LSPosed 1.9.x / Vector v2.0 等（libxposed API 100） |
 | 目标应用 | 红果短剧 `com.phoenix.read` |
-| 已实测 | 7.4.7.32 |
+| 已实测 | 7.4.5.32 / 7.4.7.32 |
 
 适配按类与方法的存在性判定，不锁版本号。版本超出适配范围时相关功能跳过，状态栏会显示原因。
 
