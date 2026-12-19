@@ -40,6 +40,9 @@ public interface XposedInterface {
 
         /** 替换参数后放行原方法。 */
         Object proceed(Object[] args) throws Throwable;
+
+        /** 短路原方法并抛出指定异常（例如伪造包不存在）。 */
+        void throwAndSkip(Throwable t);
     }
 
     /** 后置链：读取原方法结果并可选改写。 */

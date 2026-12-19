@@ -233,7 +233,7 @@ public final class AdaptDialog {
                     android.os.Process.killProcess(android.os.Process.myPid());
                 });
             });
-        }, "gclean-adapt-scan").start();
+        }, "bg-adapt").start();
     }
 
     private static android.graphics.drawable.GradientDrawable round(int color, int radius) {

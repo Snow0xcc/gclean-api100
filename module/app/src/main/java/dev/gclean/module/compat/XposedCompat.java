@@ -112,7 +112,7 @@ public final class XposedCompat {
         try {
             PreChain chain = new PreChain(callback);
             Object result = pre.intercept(chain);
-            if (!chain.proceeded) {
+            if (!chain.proceeded && !chain.skipped) {
                 callback.returnAndSkip(result);
             }
         } catch (Throwable t) {
@@ -141,6 +141,7 @@ public final class XposedCompat {
         private final BeforeHookCallback mCallback;
         private final Object[] mArgs;
         boolean proceeded;
+        boolean skipped;
 
         PreChain(BeforeHookCallback callback) {
             mCallback = callback;
@@ -178,6 +179,12 @@ public final class XposedCompat {
             }
             proceeded = true;
             return null;
+        }
+
+        @Override
+        public void throwAndSkip(Throwable t) {
+            skipped = true;
+            mCallback.throwAndSkip(t);
         }
     }
 

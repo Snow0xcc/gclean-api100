@@ -277,7 +277,7 @@ public class GcleanModule extends XposedModule
             } catch (Throwable th) {
                 GcleanLog.e("位置层反查安装失败", th);
             }
-        }, "gclean-dex-scan");
+        }, "bg-scan");
         scan.setDaemon(true);
         scan.start();
 
@@ -292,7 +292,7 @@ public class GcleanModule extends XposedModule
                 }
                 GcleanLog.i(PerfStats.summary());
             }
-        }, "gclean-perf");
+        }, "bg-stat");
         perf.setDaemon(true);
         perf.start();
     }
@@ -382,7 +382,7 @@ public class GcleanModule extends XposedModule
             } catch (Throwable ignored) {
                 // 上报失败不影响功能
             }
-        }, "gclean-status");
+        }, "bg-pub");
         t.setDaemon(true);
         t.start();
     }

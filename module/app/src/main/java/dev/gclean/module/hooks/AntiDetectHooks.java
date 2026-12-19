@@ -36,16 +36,20 @@ public final class AntiDetectHooks {
     /** 命中这些词就认为该包/命令是在做环境探测。 */
     private static final String[] SENSITIVE = {
             "lsposed", "xposed", "edxposed", "magisk", "kernelsu", "apatch",
-            "frida", "riru", "zygisk", "io.github.harrysuta.gclean",
+            "frida", "riru", "zygisk", "shamiko", "susfs", "lspatch",
+            "supersu", "busybox",
+            "io.github.harrysuta.gclean", "io.github.harrysuta",
     };
 
-    /** exec 命令词（须同时命中 {@link #EXEC_HINTS} 才算探测，避免把宿主的普通 su 调用误记）。 */
+    /** exec 命令词（须同时命中 {@link #EXEC_HINTS} 才算探测，避免把正常属性读取误判）。 */
     private static final String[] EXEC_TOKENS = {
             "su", "ps", "magisk", "frida", "xposed", "top", "cat ", "mount", "pm list", "which",
+            "getprop",
     };
 
     private static final String[] EXEC_HINTS = {
             "magisk", "frida", "xposed", "lsposed", "riru", "zygisk", "supersu", "busybox",
+            "ro.debuggable", "ro.secure", "service.adb.root", "init.svc.su",
             "/data/adb", "/data/local/tmp", "maps", "cmdline", "tracerpid",
     };
 
@@ -56,10 +60,11 @@ public final class AntiDetectHooks {
         int n = 0;
         n += filterPackageList(xposed, cl, "android.app.ApplicationPackageManager");
         n += filterPackageList(xposed, cl, "android.app.ContextImpl");
+        n += filterPackageQueries(xposed, cl, "android.app.ApplicationPackageManager");
         n += observeExec(xposed);
         if (n > 0) {
             HookRegistry.mounted(Constants.CAP_SYS_NO_DETECT);
-            GcleanLog.i("反检测: 包枚举过滤 + exec 观测 共 " + n + " 处");
+            GcleanLog.i("反检测: 包枚举/直查过滤 + exec 观测 共 " + n + " 处");
         } else {
             HookRegistry.skip(Constants.CAP_SYS_NO_DETECT, "包管理器 / exec 未匹配");
         }
@@ -76,7 +81,12 @@ public final class AntiDetectHooks {
         int n = 0;
         for (Method m : owner.getDeclaredMethods()) {
             String name = m.getName();
-            if (!"getInstalledPackages".equals(name) && !"getInstalledApplications".equals(name)) {
+            if (!"getInstalledPackages".equals(name) && !"getInstalledApplications".equals(name)
+                    && !"queryIntentActivities".equals(name)
+                    && !"queryIntentServices".equals(name)
+                    && !"queryIntentReceivers".equals(name)
+                    && !"getPackagesHoldingPermissions".equals(name)
+                    && !"getPreferredPackages".equals(name)) {
                 continue;
             }
             if (!List.class.isAssignableFrom(m.getReturnType())) {
@@ -108,9 +118,9 @@ public final class AntiDetectHooks {
                                 kept.add(item);
                             }
                             if (hidden > 0) {
-                                GcleanLog.i("反检测: 从包枚举隐藏 " + hidden + " 个敏感包");
+                                GcleanLog.i("反检测: 从包查询隐藏 " + hidden + " 个敏感包");
+                                call.setResult(kept);
                             }
-                            call.setResult(kept);
                         });
                 n++;
             } catch (Throwable t) {
@@ -120,7 +130,7 @@ public final class AntiDetectHooks {
         return n;
     }
 
-    /** PackageInfo / ApplicationInfo / String，都取包名。 */
+    /** PackageInfo / ApplicationInfo / ResolveInfo / String，都取包名。 */
     private static String itemName(Object item) {
         if (item == null) {
             return null;
@@ -130,10 +140,75 @@ public final class AntiDetectHooks {
         }
         try {
             Object v = item.getClass().getField("packageName").get(item);
-            return v instanceof String ? (String) v : null;
-        } catch (Throwable t) {
-            return null;
+            if (v instanceof String) {
+                return (String) v;
+            }
+        } catch (Throwable ignored) {
+            // ResolveInfo 等没有直接 packageName，继续取下层字段
         }
+        for (String field : new String[]{"activityInfo", "serviceInfo", "providerInfo",
+                "applicationInfo", "instrumentationInfo"}) {
+            try {
+                Object nested = item.getClass().getField(field).get(item);
+                String pkg = itemName(nested);
+                if (pkg != null) {
+                    return pkg;
+                }
+            } catch (Throwable ignored) {
+                // 继续尝试下一个字段
+            }
+        }
+        return null;
+    }
+
+    private static final ConcurrentHashMap<String, Integer> QUERY_HITS = new ConcurrentHashMap<>();
+
+    /**
+     * 拦截对模块/框架包名的直接查询（getPackageInfo/getApplicationInfo），
+     * 伪造为包不存在，避免宿主绕过包列表枚举直接探测模块安装状态。
+     */
+    private static int filterPackageQueries(XposedInterface xposed, ClassLoader cl, String className) {
+        Class<?> owner = HookUtil.load(cl, className);
+        if (owner == null) {
+            return 0;
+        }
+        int n = 0;
+        for (Method m : owner.getDeclaredMethods()) {
+            String name = m.getName();
+            if (!"getPackageInfo".equals(name) && !"getApplicationInfo".equals(name)) {
+                continue;
+            }
+            Class<?>[] ps = m.getParameterTypes();
+            if (ps.length < 1 || ps[0] != String.class) {
+                continue;
+            }
+            try {
+                xposed.deoptimize(m);
+                xposed.hook(m)
+                        .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(chain -> {
+                            if (!HookPrefs.isOn(Constants.CAP_SYS_NO_DETECT)) {
+                                return chain.proceed();
+                            }
+                            Object arg = chain.getArg(0);
+                            if (arg instanceof String && isSensitive((String) arg)) {
+                                String pkg = (String) arg;
+                                int cnt = QUERY_HITS.merge(pkg, 1, Integer::sum);
+                                if (cnt <= 3) {
+                                    GcleanLog.i("反检测: 拦截敏感包直查 " + pkg);
+                                }
+                                chain.throwAndSkip(
+                                        new android.content.pm.PackageManager.NameNotFoundException(pkg));
+                                return null;
+                            }
+                            return chain.proceed();
+                        });
+                n++;
+            } catch (Throwable t) {
+                GcleanLog.d("反检测: " + className + "#" + name + " hook 失败 " + t);
+            }
+        }
+        return n;
     }
 
     private static boolean isSensitive(String name) {
@@ -203,7 +278,12 @@ public final class AntiDetectHooks {
 
     private static boolean looksLikeDetection(String cmd) {
         String c = cmd.toLowerCase();
-        if (c.contains("/proc/") || c.contains("getprop")) {
+        if (c.contains("/proc/")
+                && (c.contains("maps") || c.contains("cmdline") || c.contains("status")
+                || c.contains("mounts") || c.contains("tracerpid"))) {
+            return true;
+        }
+        if (c.contains("tracerpid")) {
             return true;
         }
         boolean token = false;
