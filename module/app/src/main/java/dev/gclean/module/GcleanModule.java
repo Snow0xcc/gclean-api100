@@ -12,6 +12,7 @@ import dev.gclean.module.hooks.AntiTamperHook;
 import dev.gclean.module.hooks.ExtraPurifyHook;
 import dev.gclean.module.hooks.AdaptDialog;
 import dev.gclean.module.hooks.PlayQualityHook;
+import dev.gclean.module.hooks.PlaySpeedHook;
 import dev.gclean.module.hooks.DialogPurifyHook;
 import dev.gclean.module.hooks.FloatWindowPurifyHook;
 import dev.gclean.module.hooks.ExtraAdHook;
@@ -148,8 +149,8 @@ public class GcleanModule extends XposedModule
 
         try {
             PlayQualityHook.install(this, cl);
-            // 倍速已改用 PlaybackParams.setSpeed（readguo 实测的唯一写速出口），
-            // 不再 hook ClassLoader（那个会拖垮类加载）。
+            // 默认倍速（0.75x~6x 自定义倍速）走 PlaySpeedHook，同属播放调优
+            PlaySpeedHook.install(this, cl);
         } catch (Throwable t) {
             GcleanLog.e("播放调优安装失败", t);
         }

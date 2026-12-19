@@ -148,7 +148,9 @@ public final class HookRegistry {
         if (hookId.startsWith("gclean.quality.")) {
             return Constants.CAP_PLAY_QUALITY;
         }
-        // （gclean.speed.* 映射已删：1.5x 倍速功能整体移除）
+        if (hookId.startsWith("gclean.speed.") || hookId.startsWith("playtuning.")) {
+            return Constants.CAP_PLAY_SPEED;
+        }
         if (hookId.startsWith("gclean.tab.")) {
             return Constants.CAP_TABS;
         }

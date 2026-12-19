@@ -149,6 +149,9 @@ public final class UiSchema {
                     Constants.CAP_TABS, "tab", label);
         }
         Item[] displayItems = {
+                new Item("默认倍速",
+                        "起播时生效；点右侧数值选档位或自定义，范围 0.75x ~ 6x（可超出宿主 3x 上限）",
+                        Constants.CAP_PLAY_SPEED, "speed", "play.speed"),
                 sw("强制高刷",
                         "让界面跑满屏幕刷新率",
                         null,
@@ -161,7 +164,7 @@ public final class UiSchema {
         Item[] all = new Item[tabItems.length + displayItems.length];
         System.arraycopy(tabItems, 0, all, 0, tabItems.length);
         System.arraycopy(displayItems, 0, all, tabItems.length, displayItems.length);
-        return new Group("nav", "导航与显示", "底栏 tab 显隐、刷新率与画质", all);
+        return new Group("nav", "导航与显示", "底栏 tab 显隐、刷新率、画质与默认倍速", all);
     }
 
     /** 一级页面按这个顺序显示。 */

@@ -1,5 +1,7 @@
 package dev.gclean.module.compat;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Executable;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.util.Map;
@@ -37,40 +39,45 @@ public final class XposedCompat {
     }
 
     private static final Map<Member, Handler> HANDLERS = new ConcurrentHashMap<>();
-    private static final Set<Method> HOOKED = ConcurrentHashMap.newKeySet();
+    private static final Set<Executable> HOOKED = ConcurrentHashMap.newKeySet();
 
-    public static void registerPre(io.github.libxposed.api.XposedInterface base, Method method,
+    public static void registerPre(io.github.libxposed.api.XposedInterface base, Executable origin,
                                    XposedInterface.Hooker hooker) {
-        if (method == null || hooker == null) {
+        if (origin == null || hooker == null) {
             return;
         }
-        handler(method).pre = hooker;
-        ensureHooked(base, method);
+        handler(origin).pre = hooker;
+        ensureHooked(base, origin);
     }
 
-    public static void registerAfter(io.github.libxposed.api.XposedInterface base, Method method,
+    public static void registerAfter(io.github.libxposed.api.XposedInterface base, Executable origin,
                                      XposedInterface.AfterHooker hooker) {
-        if (method == null || hooker == null) {
+        if (origin == null || hooker == null) {
             return;
         }
-        handler(method).after = hooker;
-        ensureHooked(base, method);
+        handler(origin).after = hooker;
+        ensureHooked(base, origin);
     }
 
     private static Handler handler(Member member) {
         return HANDLERS.computeIfAbsent(member, k -> new Handler());
     }
 
-    private static void ensureHooked(io.github.libxposed.api.XposedInterface base, Method method) {
-        if (!HOOKED.add(method)) {
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void ensureHooked(io.github.libxposed.api.XposedInterface base, Executable origin) {
+        if (!HOOKED.add(origin)) {
             return;
         }
         try {
             Class<? extends io.github.libxposed.api.XposedInterface.Hooker> cls =
                     annotationsAvailable() ? AnnotatedHooker.class : NamedHooker.class;
-            base.hook(method, cls);
+            if (origin instanceof Method) {
+                base.hook((Method) origin, cls);
+            } else if (origin instanceof Constructor) {
+                base.hook((Constructor) origin, cls);
+            }
         } catch (Throwable t) {
-            HOOKED.remove(method);
+            HOOKED.remove(origin);
             throw t;
         }
     }

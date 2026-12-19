@@ -674,6 +674,8 @@ public final class InHostPanel {
             shown++;
             if ("tab".equals(item.kind)) {
                 list.addView(tabRow(a, p, item, hiddenTabs.contains(item.keys[0]), refreshBatch));
+            } else if ("speed".equals(item.kind)) {
+                list.addView(speedRow(a, p, item, refreshBatch));
             } else {
                 list.addView(switchRow(a, p, item, allOn(conf, item.keys), refreshBatch));
             }
@@ -723,6 +725,211 @@ public final class InHostPanel {
         });
         row.addView(sw);
         return row;
+    }
+
+    /**
+     * 倍速行：左侧开关（是否启用自定义默认倍速），右侧数值按钮（点开选档位 / 自定义）。
+     * 值单独存 {@link HookPrefs#KEY_SPEED_VALUE}，与启用开关解耦。
+     */
+    private static View speedRow(Activity a, Palette p, UiSchema.Item item, Runnable onChanged) {
+        LinearLayout row = rowShell(a, item.title, item.desc, p);
+
+        Map<String, String> conf = HostConfig.readAll(a);
+        boolean on = allOn(conf, item.keys);
+        int percent = HookPrefs.parseSpeed(value(conf, HookPrefs.KEY_SPEED_VALUE));
+
+        TextView value = new TextView(a);
+        value.setText(HookPrefs.formatSpeed(percent) + " ›");
+        value.setTextSize(13);
+        value.setTextColor(p.accent);
+        value.setPadding(dp(a, 10), dp(a, 8), dp(a, 8), dp(a, 8));
+        value.setOnClickListener(v -> showSpeedPicker(a, percent, picked -> {
+            boolean ok = HostConfig.put(a, HookPrefs.SCOPE_SHARED + "." + HookPrefs.KEY_SPEED_VALUE,
+                    String.valueOf(picked));
+            if (ok) {
+                HookPrefs.forceReload();
+                value.setText(HookPrefs.formatSpeed(picked) + " ›");
+                GcleanLog.i("面板: 默认倍速 -> " + HookPrefs.formatSpeed(picked));
+                if (onChanged != null) {
+                    onChanged.run();
+                }
+            } else {
+                Toast.makeText(a, "保存失败", Toast.LENGTH_SHORT).show();
+            }
+        }));
+        row.addView(value);
+
+        android.widget.CompoundButton sw = createSwitch(a);
+        sw.setChecked(on);
+        tintSwitch(a, p, sw);
+        sw.setOnCheckedChangeListener((button, checked) -> {
+            boolean ok = true;
+            for (String k : item.keys) {
+                ok &= HostConfig.put(a, HookPrefs.SCOPE_SHARED + "." + k, checked ? "1" : "0");
+            }
+            if (ok) {
+                HookPrefs.forceReload();
+                value.setAlpha(checked ? 1f : 0.4f);
+                GcleanLog.i("面板: " + item.title + " -> " + checked);
+                if (onChanged != null) {
+                    onChanged.run();
+                }
+            } else {
+                button.setChecked(!checked);
+                Toast.makeText(a, "保存失败", Toast.LENGTH_SHORT).show();
+            }
+        });
+        row.addView(sw);
+        value.setAlpha(on ? 1f : 0.4f);
+        return row;
+    }
+
+    private interface SpeedPick {
+        void onPick(int percent);
+    }
+
+    /** 倍速选择器：预设档位网格 + 自定义输入（0.75x ~ 6x）。 */
+    private static void showSpeedPicker(Activity a, int current, SpeedPick onPick) {
+        Palette p = Palette.of(a);
+        Dialog dialog = new Dialog(a);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(round(p.surface, dp(a, 18)));
+        box.setPadding(dp(a, 18), dp(a, 16), dp(a, 18), dp(a, 12));
+
+        TextView title = new TextView(a);
+        title.setText("默认倍速");
+        title.setTextSize(16);
+        title.setTextColor(p.text);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(title);
+
+        TextView sub = new TextView(a);
+        sub.setText("起播时按这个倍率播放（0.75x ~ 6x，可超出宿主 3x 上限）");
+        sub.setTextSize(11);
+        sub.setTextColor(p.textSecondary);
+        sub.setPadding(0, dp(a, 4), 0, dp(a, 10));
+        box.addView(sub);
+
+        TextView tip = new TextView(a);
+        tip.setText("4x 以上超出宿主自带档位，由本模块直接下发");
+        tip.setTextSize(10);
+        tip.setTextColor(p.accent);
+        tip.setPadding(0, 0, 0, dp(a, 10));
+        box.addView(tip);
+
+        LinearLayout grid = new LinearLayout(a);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        int[] presets = HookPrefs.SPEED_PRESETS;
+        int perRow = 4;
+        for (int i = 0; i < presets.length; i += perRow) {
+            LinearLayout line = new LinearLayout(a);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            for (int j = i; j < Math.min(i + perRow, presets.length); j++) {
+                final int percent = presets[j];
+                TextView chip = new TextView(a);
+                chip.setText(HookPrefs.formatSpeed(percent));
+                chip.setTextSize(12);
+                chip.setGravity(Gravity.CENTER);
+                boolean selected = percent == current;
+                chip.setTextColor(selected ? 0xFFFFFFFF : p.text);
+                chip.setBackground(round(selected ? p.accent : p.page, dp(a, 9)));
+                chip.setPadding(0, dp(a, 8), 0, dp(a, 8));
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                clp.setMargins(dp(a, 2), dp(a, 2), dp(a, 2), dp(a, 2));
+                chip.setLayoutParams(clp);
+                chip.setOnClickListener(v -> {
+                    dialog.dismiss();
+                    onPick.onPick(percent);
+                });
+                line.addView(chip);
+            }
+            for (int k = Math.min(i + perRow, presets.length); k < i + perRow; k++) {
+                View filler = new View(a);
+                LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                flp.setMargins(dp(a, 2), 0, dp(a, 2), 0);
+                filler.setLayoutParams(flp);
+                line.addView(filler);
+            }
+            grid.addView(line);
+        }
+        ScrollView gridScroll = new ScrollView(a);
+        gridScroll.setVerticalScrollBarEnabled(false);
+        gridScroll.addView(grid);
+        int maxH = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.34);
+        box.addView(gridScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.min(maxH, dp(a, 260))));
+
+        LinearLayout custom = new LinearLayout(a);
+        custom.setOrientation(LinearLayout.HORIZONTAL);
+        custom.setGravity(Gravity.CENTER_VERTICAL);
+        custom.setPadding(0, dp(a, 12), 0, 0);
+
+        android.widget.EditText input = new android.widget.EditText(a);
+        input.setHint("自定义，如 1.8");
+        input.setTextSize(13);
+        input.setTextColor(p.text);
+        input.setHintTextColor(p.textSecondary);
+        input.setSingleLine(true);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        input.setText((current % 100 == 0)
+                ? String.valueOf(current / 100) : String.valueOf(current / 100f));
+        input.setBackground(round(p.page, dp(a, 10)));
+        input.setPadding(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
+        input.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        custom.addView(input);
+
+        TextView apply = new TextView(a);
+        apply.setText("应用");
+        apply.setTextSize(13);
+        apply.setTextColor(0xFFFFFFFF);
+        apply.setGravity(Gravity.CENTER);
+        apply.setBackground(round(p.accent, dp(a, 10)));
+        apply.setPadding(dp(a, 18), dp(a, 9), dp(a, 18), dp(a, 9));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.leftMargin = dp(a, 8);
+        apply.setLayoutParams(alp);
+        apply.setOnClickListener(v -> {
+            String raw = input.getText() == null ? "" : input.getText().toString().trim();
+            if (raw.isEmpty()) {
+                Toast.makeText(a, "请输入倍率", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            int parsed = HookPrefs.parseSpeed(raw);
+            if (parsed < HookPrefs.SPEED_MIN || parsed > HookPrefs.SPEED_MAX) {
+                Toast.makeText(a, "范围 0.75x ~ 6x", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            dialog.dismiss();
+            onPick.onPick(parsed);
+        });
+        custom.addView(apply);
+        box.addView(custom);
+
+        TextView cancel = new TextView(a);
+        cancel.setText("取消");
+        cancel.setTextSize(13);
+        cancel.setTextColor(p.textSecondary);
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setPadding(0, dp(a, 12), 0, dp(a, 6));
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        box.addView(cancel);
+
+        dialog.setContentView(box);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+            int width = (int) (a.getResources().getDisplayMetrics().widthPixels * 0.86);
+            w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        dialog.show();
     }
 
     /** 底部导航：开 = 隐藏（文案「隐藏首页」与开关语义一致）。 */

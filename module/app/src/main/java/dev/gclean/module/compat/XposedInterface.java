@@ -1,5 +1,7 @@
 package dev.gclean.module.compat;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Executable;
 import java.lang.reflect.Method;
 
 /**
@@ -69,11 +71,16 @@ public interface XposedInterface {
 
     final class HookBuilder {
         private final io.github.libxposed.api.XposedInterface mBase;
-        private final Method mMethod;
+        private final Executable mOrigin;
 
-        HookBuilder(io.github.libxposed.api.XposedInterface base, Method method) {
+        HookBuilder(io.github.libxposed.api.XposedInterface base, Executable origin) {
             mBase = base;
-            mMethod = method;
+            mOrigin = origin;
+        }
+
+        /** API 100 没有 hook id，仅作源码兼容占位。 */
+        public HookBuilder setId(String id) {
+            return this;
         }
 
         /** API 100 没有 ExceptionMode；保留方法签名让原有 hook 调用点无需改动。 */
@@ -86,11 +93,11 @@ public interface XposedInterface {
         }
 
         public void intercept(Hooker hooker) {
-            XposedCompat.registerPre(mBase, mMethod, hooker);
+            XposedCompat.registerPre(mBase, mOrigin, hooker);
         }
 
         public void interceptAfter(AfterHooker hooker) {
-            XposedCompat.registerAfter(mBase, mMethod, hooker);
+            XposedCompat.registerAfter(mBase, mOrigin, hooker);
         }
     }
 
@@ -98,6 +105,13 @@ public interface XposedInterface {
         return new HookBuilder((io.github.libxposed.api.XposedInterface) this, origin);
     }
 
+    default HookBuilder hook(Constructor<?> origin) {
+        return new HookBuilder((io.github.libxposed.api.XposedInterface) this, origin);
+    }
+
     /** 由框架实现类（XposedModule）继承提供，用于规避内联。 */
     boolean deoptimize(Method method);
+
+    /** 由框架实现类（XposedModule）继承提供，用于规避内联（Constructor 版本）。 */
+    <T> boolean deoptimize(Constructor<T> constructor);
 }

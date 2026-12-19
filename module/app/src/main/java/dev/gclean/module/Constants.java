@@ -61,6 +61,7 @@ public final class Constants {
     public static final String CAP_PURIFY_GROWTH_CASH = "purify.growth.cash";
     public static final String CAP_PURIFY_MINE = "purify.mine";
     public static final String CAP_PLAY_QUALITY = "play.quality";
+    public static final String CAP_PLAY_SPEED = "play.speed";
     public static final String CAP_REFRESH = "refresh";
 
     /** 本地会员判定（仅本地层，不代表真实权益）。 */
@@ -100,7 +101,7 @@ public final class Constants {
             CAP_AD_GATE, CAP_AD_SPLASH,
             CAP_PURIFY_PENDANT, CAP_PURIFY_PENDANT_TIPS, CAP_PURIFY_MAIN_FLOAT,
             CAP_PURIFY_CONTINUE_BALL, CAP_PURIFY_GROWTH_M, CAP_PURIFY_GROWTH_CASH,
-            CAP_PURIFY_MINE, CAP_TABS, CAP_PLAY_QUALITY,
+            CAP_PURIFY_MINE, CAP_TABS, CAP_PLAY_QUALITY, CAP_PLAY_SPEED,
             CAP_REFRESH, CAP_MEMBER_LOCAL, CAP_MEMBER_BADGE,
             CAP_PURIFY_COMMENT_DECLARE,
             CAP_SYS_NO_REFRESH, CAP_SYS_NO_UPDATE, CAP_SYS_NO_FEEDBACK,
@@ -133,6 +134,8 @@ public final class Constants {
                 return "我的页推广入口";
             case CAP_PLAY_QUALITY:
                 return "1080P 画质";
+            case CAP_PLAY_SPEED:
+                return "默认倍速（自定义）";
             case CAP_REFRESH:
                 return "强制高刷";
             case CAP_MEMBER_LOCAL:

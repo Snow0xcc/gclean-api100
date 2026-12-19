@@ -49,6 +49,27 @@ public final class HookPrefs {
     public static final String KEY_TABS_HIDDEN = "tabs_hidden";
     public static final String KEY_REFRESH = "refresh";
 
+    /**
+     * 自定义倍速（整数百分比，150 = 1.5x）。
+     *
+     * <p>参考 GTian5418/gclean（其自定义设置参考 ZEN）移植：宿主 {@code setPlaySpeed(int)}
+     * 就是「倍率 ×100」的整数语义，面板选 1.25x 存 125，换算成 float 时再 /100。
+     */
+    public static final String KEY_SPEED_VALUE = "play.speed.value";
+
+    /** 自定义倍速默认值（375 = 3.75x）。 */
+    public static final int SPEED_DEFAULT = 375;
+    /** 自定义倍速下限（0.75x）。 */
+    public static final int SPEED_MIN = 75;
+    /** 自定义倍速上限（6.0x）。 */
+    public static final int SPEED_MAX = 600;
+
+    /** 面板可选倍速档位（百分比），范围 0.75x ~ 6.0x。 */
+    public static final int[] SPEED_PRESETS = {
+            75, 100, 125, 150, 200, 250, 300,
+            325, 350, 375, 400, 425, 450, 475, 500, 525, 550, 575, 600,
+    };
+
     /** 共用配置的 scope 名。 */
     public static final String SCOPE_SHARED = "shared";
 
@@ -86,6 +107,7 @@ public final class HookPrefs {
             "sys.nofeedback",
             // 播放调优
             "play.quality",
+            "play.speed",
     };
 
     /**
@@ -95,6 +117,12 @@ public final class HookPrefs {
      * 避免并发读者看到"瞬时空集合"（历史缺陷 S2）。
      */
     public static volatile Set<String> hiddenTabs = java.util.Collections.emptySet();
+
+    /** 自定义倍速（整数百分比，150 = 1.5x）。 */
+    public static volatile int speedValue = SPEED_DEFAULT;
+
+    /** 用户手动覆盖的倍速（倍率），0 表示未覆盖；由 PlaySpeedHook 维护。 */
+    public static volatile float sUserOverride;
 
     /** 细粒度开关快照（key → 是否开启）。 */
     public static final Map<String, Boolean> switches = new ConcurrentHashMap<>();
@@ -377,6 +405,91 @@ public final class HookPrefs {
             }
         }
         hiddenTabs = java.util.Collections.unmodifiableSet(parsed);
+        speedValue = clampSpeed(parseSpeed(value(raw, KEY_SPEED_VALUE)));
+    }
+
+    /**
+     * 解析自定义倍速，统一换算成整数百分比（5 → 500，1.5 → 150，250 → 250）。
+     * 无法解析时返回 {@link #SPEED_DEFAULT}。
+     */
+    static int parseSpeed(String raw) {
+        if (raw == null) {
+            return SPEED_DEFAULT;
+        }
+        String s = raw.trim();
+        if (s.isEmpty()) {
+            return SPEED_DEFAULT;
+        }
+        if (s.endsWith("x") || s.endsWith("X")) {
+            s = s.substring(0, s.length() - 1).trim();
+        }
+        if (s.isEmpty()) {
+            return SPEED_DEFAULT;
+        }
+        try {
+            if (s.indexOf('.') >= 0) {
+                return Math.round(Float.parseFloat(s) * 100f);
+            }
+            int v = Integer.parseInt(s);
+            return v > 0 && v <= (SPEED_MAX / 100) ? v * 100 : v;
+        } catch (Throwable ignored) {
+            return SPEED_DEFAULT;
+        }
+    }
+
+    /** 把任意值夹到合法区间（0.75x ~ 6.0x）。 */
+    static int clampSpeed(int percent) {
+        if (percent < SPEED_MIN) {
+            return SPEED_MIN;
+        }
+        if (percent > SPEED_MAX) {
+            return SPEED_MAX;
+        }
+        return percent;
+    }
+
+    /** 自定义倍速的倍率形式（150 → 1.5f）。 */
+    public static float speed() {
+        refreshIfStale();
+        return speedValue / 100f;
+    }
+
+    /** 当前实际生效倍速：用户手动调速后返回用户值，否则返回模块配置值。 */
+    public static float effectiveSpeed() {
+        float u = sUserOverride;
+        if (u > 0f) {
+            return u;
+        }
+        return speed();
+    }
+
+    public static int effectiveSpeedPercent() {
+        return Math.round(effectiveSpeed() * 100f);
+    }
+
+    public static String effectiveSpeedLabel() {
+        return formatSpeed(effectiveSpeedPercent());
+    }
+
+    /** 自定义倍速的整数百分比形式（150 → 150）。 */
+    public static int speedPercent() {
+        refreshIfStale();
+        return speedValue;
+    }
+
+    public static String speedLabel() {
+        return formatSpeed(speedValue);
+    }
+
+    /** 百分比格式化：200 → "2x"，150 → "1.5x"，125 → "1.25x"。 */
+    public static String formatSpeed(int percent) {
+        if (percent % 100 == 0) {
+            return (percent / 100) + "x";
+        }
+        if (percent % 10 == 0) {
+            return (percent / 100f) + "x";
+        }
+        return (percent / 100f) + "x";
     }
 
     /** 取值顺序：当前 scope → 共用 → 无前缀（兼容旧配置）。 */
