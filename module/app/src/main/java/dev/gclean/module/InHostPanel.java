@@ -45,6 +45,9 @@ public final class InHostPanel {
     /** 整页模式用的标记（保留兼容）。 */
     public static final String EXTRA_PANEL = "gclean.panel";
 
+    /** 与视频播放无关的底部 tab 候选（一键去除用）。 */
+    private static final String[] NON_VIDEO_TABS = {"商城", "福利", "书架"};
+
     // ───────────────────────── 入口 ─────────────────────────
 
     /** 弹出面板（一级）。 */
@@ -661,7 +664,11 @@ public final class InHostPanel {
             });
         }
 
-        boolean first = true;
+        boolean hasTabs = hasTabItems(group);
+        boolean first = !hasTabs;
+        if (hasTabs) {
+            list.addView(removeUnrelatedRow(a, p, refreshBatch));
+        }
         int shown = 0;
         for (UiSchema.Item item : group.items) {
             if (!supported(a, item.cap)) {
@@ -932,36 +939,80 @@ public final class InHostPanel {
         dialog.show();
     }
 
-    /** 底部导航：开 = 隐藏（文案「隐藏首页」与开关语义一致）。 */
-    private static View tabRow(Activity a, Palette p, UiSchema.Item item, boolean hidden,
-                               Runnable onChanged) {
-        LinearLayout row = rowShell(a, item.title, item.desc, p);
-
-        android.widget.CompoundButton sw = createSwitch(a);
-        sw.setChecked(hidden);
-        tintSwitch(a, p, sw);
-        sw.setOnCheckedChangeListener((button, checked) -> {
-            String label = item.keys[0];
+    /** 一键去除与视频播放无关的底部 tab（商城 / 福利 / 书架）。 */
+    private static View removeUnrelatedRow(Activity a, Palette p, Runnable onChanged) {
+        LinearLayout row = rowShell(a, "去除无关入口",
+                "一键去除商城 / 福利 / 书架等与视频播放无关的底部 tab", p);
+        TextView btn = new TextView(a);
+        btn.setText("一键去除");
+        btn.setTextSize(13);
+        btn.setTextColor(0xFFFFFFFF);
+        btn.setGravity(Gravity.CENTER);
+        btn.setPadding(dp(a, 14), dp(a, 8), dp(a, 14), dp(a, 8));
+        btn.setBackground(round(p.accent, dp(a, 10)));
+        btn.setOnClickListener(v -> {
             Set<String> set = parseTabs(valueOf(a, HookPrefs.KEY_TABS_HIDDEN));
-            if (checked) {
+            for (String label : NON_VIDEO_TABS) {
                 set.add(label);
-            } else {
-                set.remove(label);
             }
             boolean ok = HostConfig.put(a, HookPrefs.SCOPE_SHARED + "." + HookPrefs.KEY_TABS_HIDDEN,
                     String.join(",", set));
             if (ok) {
                 HookPrefs.forceReload();
-                GcleanLog.i("面板: 隐藏" + label + " -> " + checked);
+                GcleanLog.i("面板: 一键去除无关入口 -> " + set);
+                Toast.makeText(a, "已去除无关入口，重启应用生效", Toast.LENGTH_SHORT).show();
                 if (onChanged != null) {
                     onChanged.run();
                 }
             } else {
-                button.setChecked(!checked);
                 Toast.makeText(a, "保存失败", Toast.LENGTH_SHORT).show();
             }
         });
-        row.addView(sw);
+        row.addView(btn);
+        return row;
+    }
+
+    /** 底部导航：显式“去除 / 已去除”按钮（开 = 隐藏，前端不创建该 tab）。 */
+    private static View tabRow(Activity a, Palette p, UiSchema.Item item, boolean hidden,
+                               Runnable onChanged) {
+        LinearLayout row = rowShell(a, item.title, item.desc, p);
+
+        TextView btn = new TextView(a);
+        btn.setTextSize(13);
+        btn.setGravity(Gravity.CENTER);
+        btn.setPadding(dp(a, 14), dp(a, 8), dp(a, 14), dp(a, 8));
+        btn.setText(hidden ? "已去除" : "去除");
+        btn.setTextColor(hidden ? p.textSecondary : 0xFFFFFFFF);
+        btn.setBackground(round(hidden ? p.page : p.accent, dp(a, 10)));
+        btn.setOnClickListener(v -> {
+            String label = item.keys[0];
+            Set<String> set = parseTabs(valueOf(a, HookPrefs.KEY_TABS_HIDDEN));
+            boolean nowHidden;
+            if (set.contains(label)) {
+                set.remove(label);
+                nowHidden = false;
+            } else {
+                set.add(label);
+                nowHidden = true;
+            }
+            boolean ok = HostConfig.put(a, HookPrefs.SCOPE_SHARED + "." + HookPrefs.KEY_TABS_HIDDEN,
+                    String.join(",", set));
+            if (ok) {
+                HookPrefs.forceReload();
+                btn.setText(nowHidden ? "已去除" : "去除");
+                btn.setTextColor(nowHidden ? p.textSecondary : 0xFFFFFFFF);
+                btn.setBackground(round(nowHidden ? p.page : p.accent, dp(a, 10)));
+                GcleanLog.i("面板: " + (nowHidden ? "去除" : "恢复") + label);
+                Toast.makeText(a, (nowHidden ? "已去除 " : "已恢复 ") + label
+                        + "，重启应用生效", Toast.LENGTH_SHORT).show();
+                if (onChanged != null) {
+                    onChanged.run();   // 更新右上角全选/全不选文案
+                }
+            } else {
+                Toast.makeText(a, "保存失败", Toast.LENGTH_SHORT).show();
+            }
+        });
+        row.addView(btn);
         return row;
     }
 

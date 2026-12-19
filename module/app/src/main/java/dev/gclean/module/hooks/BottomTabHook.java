@@ -87,17 +87,15 @@ public final class BottomTabHook {
                         Object arg = chain.getArg(0);
                         String label = labelOf(arg);
                         HookPrefs.recordTab(label);   // 记录真实 tab 文案，供面板动态生成
-                        HookPrefs.refreshIfStale();
-                        if (label != null && HookPrefs.hiddenTabs.contains(label)) {
+                        if (label != null && isHiddenTab(label)) {
                             dev.gclean.module.HookRegistry.hit(dev.gclean.module.Constants.CAP_TABS);
-                            GcleanLog.i("底部导航: 隐藏 " + label);
+                            GcleanLog.i("底部导航: 去除 " + label + "（前端不创建）");
                             return null;
                         }
-                        Object result = chain.proceed();
                         if (label != null) {
                             GcleanLog.d("底部导航: 保留 " + label);
                         }
-                        return result;
+                        return chain.proceed();
                     });
             dev.gclean.module.HookRegistry.mounted(dev.gclean.module.Constants.CAP_TABS);
             GcleanLog.i("底部导航 hook 已安装: " + add.getName());
@@ -110,6 +108,21 @@ public final class BottomTabHook {
 
     /** 长按哪个 tab 唤出设置页。 */
     private static final String ENTRY_TAB = "首页";
+
+    /** 是否命中要去除的 tab；按 trim + 忽略大小写匹配，兼容面板写入的配置。 */
+    private static boolean isHiddenTab(String label) {
+        if (label == null) {
+            return false;
+        }
+        HookPrefs.refreshIfStale();
+        String target = label.trim();
+        for (String h : HookPrefs.hiddenTabs) {
+            if (h != null && h.trim().equalsIgnoreCase(target)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * 给 tab 的 View 挂长按监听，打开模块设置页。

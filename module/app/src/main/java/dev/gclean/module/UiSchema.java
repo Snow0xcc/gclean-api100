@@ -144,8 +144,8 @@ public final class UiSchema {
         Item[] tabItems = new Item[src.length];
         for (int i = 0; i < src.length; i++) {
             String label = src[i];
-            tabItems[i] = new Item("隐藏" + label,
-                    "打开后底栏不再显示「" + label + "」",
+            tabItems[i] = new Item("去除" + label,
+                    "从底部导航去除「" + label + "」入口",
                     Constants.CAP_TABS, "tab", label);
         }
         Item[] displayItems = {
@@ -164,7 +164,7 @@ public final class UiSchema {
         Item[] all = new Item[tabItems.length + displayItems.length];
         System.arraycopy(tabItems, 0, all, 0, tabItems.length);
         System.arraycopy(displayItems, 0, all, tabItems.length, displayItems.length);
-        return new Group("nav", "导航与显示", "底栏 tab 显隐、刷新率、画质与默认倍速", all);
+        return new Group("nav", "导航与显示", "底栏 tab 去除、刷新率、画质与默认倍速", all);
     }
 
     /** 一级页面按这个顺序显示。 */
