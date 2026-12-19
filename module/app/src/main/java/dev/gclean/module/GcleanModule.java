@@ -479,13 +479,15 @@ public class GcleanModule extends XposedModule
             value = serial.substring(bar + 1);
             serial = serial.substring(0, bar);
         }
-        if (!serial.isEmpty()) {
-            String k = "cmd_" + cmd;
-            if (serial.equals(dev.gclean.module.HostConfig.getMeta(ctx, k))) {
-                return;
-            }
-            dev.gclean.module.HostConfig.putMeta(ctx, k, serial);
+        if (serial.isEmpty()) {
+            // 没有 serial 的命令无法去重；历史 bug：缺省空值会每次启动被反复执行
+            return;
         }
+        String k = "cmd_" + cmd;
+        if (serial.equals(dev.gclean.module.HostConfig.getMeta(ctx, k))) {
+            return;
+        }
+        dev.gclean.module.HostConfig.putMeta(ctx, k, serial);
         GcleanLog.i("命令: 执行 " + cmd + (serial.isEmpty() ? "" : " #" + serial));
         if ("clear".equals(cmd)) {
             clearHostCaches(ai);
@@ -521,10 +523,22 @@ public class GcleanModule extends XposedModule
             if (cmd == null) {
                 return;
             }
-            GcleanLog.setVerbose(!"0".equals(cmd.getString("verbose", "1")));
-            executeCommand(ctx, ai, "clear", cmd.getString("clear", ""));
-            executeCommand(ctx, ai, "reset", cmd.getString("reset", ""));
-            executeCommand(ctx, ai, "verbose", cmd.getString("verbose", ""));
+            String verboseRaw = cmd.getString("verbose", null);
+            if (verboseRaw != null) {
+                GcleanLog.setVerbose(!"0".equals(verboseRaw));
+            }
+            // 只消费真正写入过的 key；缺省空串会被当成无 serial 的命令 → 每次启动重复执行 clear/reset
+            String clearRaw = cmd.getString("clear", null);
+            if (clearRaw != null) {
+                executeCommand(ctx, ai, "clear", clearRaw);
+            }
+            String resetRaw = cmd.getString("reset", null);
+            if (resetRaw != null) {
+                executeCommand(ctx, ai, "reset", resetRaw);
+            }
+            if (verboseRaw != null) {
+                executeCommand(ctx, ai, "verbose", verboseRaw);
+            }
         } catch (Throwable t) {
             GcleanLog.w("命令消费失败: " + t);
         }
