@@ -9,7 +9,7 @@ import java.lang.reflect.Method;
 
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 促销浮层的兜底拦截：从 {@code WindowManagerGlobal.addView} 这一层拦。
@@ -67,16 +67,16 @@ public final class FloatWindowPurifyHook {
             }
             try {
                 xposed.hook(m)
-                        .setId("floatwindow.addView")
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                        .intercept(chain -> {
-                            Object r = chain.proceed();
+                        .interceptAfter(call -> {
+                            if (call.getThrowable() != null) {
+                                return;
+                            }
                             try {
-                                afterAddView(chain);
+                                afterAddView(call);
                             } catch (Throwable ignored) {
                                 // 兜底绝不能影响宿主
                             }
-                            return r;
                         });
                 n++;
             } catch (Throwable t) {
@@ -92,14 +92,14 @@ public final class FloatWindowPurifyHook {
         return n;
     }
 
-    private static void afterAddView(XposedInterface.Chain chain) {
-        Object view = chain.getArg(0);
+    private static void afterAddView(XposedInterface.AfterChain call) {
+        Object view = call.getArg(0);
         if (!(view instanceof View)) {
             return;
         }
         // LayoutParams 在不同 API 上位置不同，遍历参数找
         android.view.WindowManager.LayoutParams lp = null;
-        for (Object a : chain.getArgs()) {
+        for (Object a : call.getArgs()) {
             if (a instanceof WindowManager.LayoutParams) {
                 lp = (WindowManager.LayoutParams) a;
                 break;
@@ -112,7 +112,7 @@ public final class FloatWindowPurifyHook {
             return;
         }
         final View root = (View) view;
-        final Object wmg = chain.getThisObject();
+        final Object wmg = call.getThisObject();
         final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
         for (long delay : new long[]{700L, 1600L, 3200L}) {
             h.postDelayed(() -> scanAndRemove(wmg, root), delay);

@@ -101,7 +101,13 @@ public final class GcleanLog {
     private static void emit(int priority, String msg, Throwable tr) {
         XposedInterface x = sXposed;
         if (x != null) {
-            x.log(priority, Constants.TAG, msg, tr);
+            // API 100 只有 log(String) / log(String, Throwable)，优先级与 tag 拼进消息里
+            String line = "[" + priorityName(priority) + "/" + Constants.TAG + "] " + msg;
+            if (tr != null) {
+                x.log(line, tr);
+            } else {
+                x.log(line);
+            }
         }
         // 框架日志在部分版本会被静默吞掉（Vector 2.2 实测 x.log 不透传 logcat），
         // 始终双写一份到 logcat，保证「adb logcat -s Gclean」是稳定取证通道。
@@ -121,6 +127,19 @@ public final class GcleanLog {
         }
         appendFile(priority + "/" + Constants.TAG + ": " + msg
                 + (tr != null ? " (" + tr + ")" : ""));
+    }
+
+    private static String priorityName(int priority) {
+        switch (priority) {
+            case Log.DEBUG:
+                return "D";
+            case Log.WARN:
+                return "W";
+            case Log.ERROR:
+                return "E";
+            default:
+                return "I";
+        }
     }
 
     /** 追加一行到宿主 filesDir/gclean.log；超过上限先清空（简单轮转）。 */

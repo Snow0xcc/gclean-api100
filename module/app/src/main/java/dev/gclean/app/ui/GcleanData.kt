@@ -103,7 +103,7 @@ fun buildGcleanHomeState(ctx: Context): HomeUiState {
             fingerprint = gcleanVersionSummary(ctx),
             selinuxStatus = scopeRow,
             seccompStatus = 0,
-            zygiskImplementation = "libxposed API 102",
+            zygiskImplementation = "libxposed API 100",
         ),
     )
 }

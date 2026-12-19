@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 强制高刷：不让宿主把窗口钉在低刷新率那一档。
@@ -43,7 +43,6 @@ public final class RefreshRateHook {
         }
         try {
             xposed.hook(setAttributes)
-                    .setId("gclean.refresh.setAttributes")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         if (!HookPrefs.isOn(HookPrefs.KEY_REFRESH)) {

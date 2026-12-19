@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import dev.gclean.module.Constants;
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.dex.DexIndex;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 第二层（位置层）：直接拦 {@code checkAdAvailable(position, source)}。
@@ -150,7 +150,6 @@ public final class AdPositionHook {
         }
         try {
             xposed.hook(method)
-                    .setId("gclean.gate." + className)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         dev.gclean.module.HookRegistry.hit(dev.gclean.module.Constants.CAP_AD_GATE);

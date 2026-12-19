@@ -9,7 +9,7 @@ import dev.gclean.module.Constants;
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
 import dev.gclean.module.HookRegistry;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 反环境检测（移植 FanqieHook 的 {@code AntiDetectHooks}，Java 层）。
@@ -86,15 +86,15 @@ public final class AntiDetectHooks {
             try {
                 xposed.deoptimize(m);
                 xposed.hook(m)
-                        .setId(mid)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                        .intercept(chain -> {
-                            if (!HookPrefs.isOn(Constants.CAP_SYS_NO_DETECT)) {
-                                return chain.proceed();
+                        .interceptAfter(call -> {
+                            if (!HookPrefs.isOn(Constants.CAP_SYS_NO_DETECT)
+                                    || call.getThrowable() != null) {
+                                return;
                             }
-                            Object raw = chain.proceed();
+                            Object raw = call.getResult();
                             if (!(raw instanceof List)) {
-                                return raw;
+                                return;
                             }
                             List<?> list = (List<?>) raw;
                             List<Object> kept = new ArrayList<>(list.size());
@@ -110,7 +110,7 @@ public final class AntiDetectHooks {
                             if (hidden > 0) {
                                 GcleanLog.i("反检测: 从包枚举隐藏 " + hidden + " 个敏感包");
                             }
-                            return kept;
+                            call.setResult(kept);
                         });
                 n++;
             } catch (Throwable t) {
@@ -157,7 +157,6 @@ public final class AntiDetectHooks {
             try {
                 xposed.deoptimize(m);
                 xposed.hook(m)
-                        .setId("detect.exec/" + m.getParameterCount())
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (!HookPrefs.isOn(Constants.CAP_SYS_NO_DETECT)) {

@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 通用弹窗净化：拦掉所有**推广类** Dialog。
@@ -61,7 +61,6 @@ public final class DialogPurifyHook {
         }
         try {
             xposed.hook(show)
-                    .setId("gclean.purify.dialog")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         try {

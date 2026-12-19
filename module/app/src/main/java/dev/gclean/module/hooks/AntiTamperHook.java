@@ -3,7 +3,7 @@ package dev.gclean.module.hooks;
 import java.lang.reflect.Method;
 
 import dev.gclean.module.GcleanLog;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 防反制：禁用宿主的热更新与升级弹窗。

@@ -23,7 +23,7 @@
         <!-- LSPosed 模块元数据：模块站读取并展示 minApi / 描述 -->
         <meta-data
             android:name="xposedminapi"
-            android:value="102" />
+            android:value="100" />
         <meta-data
             android:name="xposeddescription"
             android:value="@string/module_desc" />

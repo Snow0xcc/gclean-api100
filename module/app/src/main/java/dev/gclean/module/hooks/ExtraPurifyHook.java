@@ -9,7 +9,7 @@ import java.lang.reflect.Modifier;
 
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 补充界面净化：信息流红包卡片、金币宝盒附着。参考 hongguo（GPL-3.0），挂点一致。
@@ -80,7 +80,6 @@ public final class ExtraPurifyHook {
             }
             try {
                 xposed.hook(m)
-                        .setId("extrapurify.mainFloat." + m.getName())
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (!HookPrefs.isOn("purify.mainFloat")) {
@@ -151,7 +150,6 @@ public final class ExtraPurifyHook {
                 // 退化
             }
             xposed.hook(show)
-                    .setId("extrapurify.mine.cell")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         if (!HookPrefs.isOn("purify.mine")) {
@@ -173,7 +171,6 @@ public final class ExtraPurifyHook {
             } catch (Throwable ignored) {
             }
             xposed.hook(mini)
-                    .setId("extrapurify.mine.minigame")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         if (!HookPrefs.isOn("purify.mine")) {
@@ -215,16 +212,16 @@ public final class ExtraPurifyHook {
             }
             try {
                 xposed.hook(m)
-                        .setId("extrapurify.redpacket." + m.getName())
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                        .intercept(chain -> {
-                            Object r = chain.proceed();
+                        .interceptAfter(call -> {
+                            if (call.getThrowable() != null) {
+                                return;
+                            }
                             if (HookPrefs.isOn("purify.pendant")) {
                                 dev.gclean.module.HookRegistry.hit(
                                         dev.gclean.module.Constants.CAP_PURIFY_PENDANT);
-                                hideItemView(chain.getThisObject());
+                                hideItemView(call.getThisObject());
                             }
-                            return r;
                         });
                 n++;
             } catch (Throwable t) {

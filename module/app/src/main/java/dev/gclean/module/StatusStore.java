@@ -238,7 +238,7 @@ public final class StatusStore {
     /**
      * 下发命令到宿主进程 —— **remote prefs 单通道**。
      *
-     * <p>分层铁律（libxposed API 102 官方语义，见 NPatch 文档 / amznkiller#10）：
+     * <p>分层铁律（libxposed API 100 官方语义，见 NPatch 文档 / amznkiller#10）：
      * <blockquote>Injected Remote Preferences 是只读实现；调用 edit() 会抛出
      * UnsupportedOperationException。写入应由模块 App 完成。</blockquote>
      *

@@ -9,7 +9,7 @@ import java.lang.reflect.Method;
 import dev.gclean.module.Constants;
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 底部主导航精简。
@@ -82,7 +82,6 @@ public final class BottomTabHook {
         }
         try {
             xposed.hook(add)
-                    .setId("gclean.bottomtab")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         Object arg = chain.getArg(0);

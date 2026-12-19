@@ -8,7 +8,7 @@ import java.util.Set;
 
 import dev.gclean.module.dex.DexIndex;
 import dev.gclean.module.GcleanLog;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 开屏 / 全屏福利广告拦截。

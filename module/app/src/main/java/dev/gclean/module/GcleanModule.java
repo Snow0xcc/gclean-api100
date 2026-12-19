@@ -37,7 +37,8 @@ import io.github.libxposed.api.XposedModuleInterface;
  * @author HarrySuta (GitHub: <a href="https://github.com/HarrySuta">HarrySuta</a>)
  * @version 1.0.0
  */
-public class GcleanModule extends XposedModule {
+public class GcleanModule extends XposedModule
+        implements dev.gclean.module.compat.XposedInterface {
 
     private static final String BUILD_TAG = "gclean-1.0.0 by HarrySuta";
 
@@ -46,19 +47,24 @@ public class GcleanModule extends XposedModule {
     private volatile String mProcessName = "";
     private volatile boolean mInstalled;
 
-    @Override
-    public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
+    /**
+     * API 100 入口：框架用 {@code (XposedInterface, ModuleLoadedParam)} 构造模块实例，
+     * 不再有 {@code onModuleLoaded} 回调。
+     */
+    public GcleanModule(io.github.libxposed.api.XposedInterface base,
+                        XposedModuleInterface.ModuleLoadedParam param) {
+        super(base, param);
         GcleanLog.attach(this);
         HookPrefs.attach(this);
         mProcessName = param.getProcessName();
         GcleanLog.i("onModuleLoaded: proc=" + mProcessName);
         GcleanLog.i(BUILD_TAG + " loaded in " + mProcessName
                 + ", framework=" + getFrameworkName() + " " + getFrameworkVersion()
-                + ", api=" + getApiVersion());
+                + ", api=" + io.github.libxposed.api.XposedInterface.API);
     }
 
     @Override
-    public void onPackageReady(XposedModuleInterface.PackageReadyParam param) {
+    public void onPackageLoaded(XposedModuleInterface.PackageLoadedParam param) {
         String pkg = param.getPackageName();
         if (!Constants.TARGET_PACKAGES.contains(pkg)) {
             return;
@@ -235,7 +241,7 @@ public class GcleanModule extends XposedModule {
 
         HookPrefs.readNow();
 
-        // onPackageReady 时 Application 常常还没挂上，拿不到 Context 就读不到宿主配置。
+        // onPackageLoaded 时 Application 常常还没挂上，拿不到 Context 就读不到宿主配置。
         // 修 F2（冷启竞态）：0/50/100/200/400ms 快速重试拿到 Context，拿到后立刻重读
         // 并打一行「配置就绪」真实快照——之前 300ms 单次等待窗口内 isOn 全是默认值。
         tryAttachContext(pkg, ai, cl, 0);
@@ -403,7 +409,7 @@ public class GcleanModule extends XposedModule {
             }
             h.time = System.currentTimeMillis();
             h.framework = getFrameworkName() + " " + getFrameworkVersion();
-            h.api = getApiVersion();
+            h.api = io.github.libxposed.api.XposedInterface.API;
             h.process = mProcessName;
             int mounted = 0;
             for (java.util.Map.Entry<String, HookRegistry.Entry> e

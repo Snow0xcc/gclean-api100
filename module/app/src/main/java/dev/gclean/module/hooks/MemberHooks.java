@@ -6,7 +6,7 @@ import dev.gclean.module.Constants;
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
 import dev.gclean.module.HookRegistry;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 本地会员判定（仅客户端本地层）。
@@ -136,7 +136,6 @@ public final class MemberHooks {
             try {
                 xposed.deoptimize(m);
                 xposed.hook(m)
-                        .setId("member.fakevip." + cls.getSimpleName() + "." + m.getName())
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (!HookPrefs.isOn("member.local")) {
@@ -177,7 +176,6 @@ public final class MemberHooks {
                 xposed.deoptimize(m);
                 final boolean boolRet = isBool;
                 xposed.hook(m)
-                        .setId("member.true." + cls.getSimpleName() + "." + mn)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (!HookPrefs.isOn("member.local")) {
@@ -210,7 +208,6 @@ public final class MemberHooks {
             try {
                 xposed.deoptimize(m);
                 xposed.hook(m)
-                        .setId("member.time." + cls.getSimpleName() + "." + mn)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (!HookPrefs.isOn("member.local")) {
@@ -240,7 +237,6 @@ public final class MemberHooks {
             try {
                 xposed.deoptimize(m);
                 xposed.hook(m)
-                        .setId("member.time." + cls.getSimpleName() + "." + mn)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (!HookPrefs.isOn("member.local")) {

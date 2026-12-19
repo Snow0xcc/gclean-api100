@@ -14,7 +14,7 @@ import java.util.List;
 
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.InHostPanel;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 在红果设置页里插入一行**宿主自己渲染**的「净果设置」。
@@ -79,17 +79,19 @@ public final class NativeSettingsEntry {
         }
         try {
             xposed.hook(rowsMethod)
-                    .setId("gclean.entry.rows")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                    .intercept(chain -> {
-                        Object original = chain.proceed();
+                    .interceptAfter(call -> {
+                        if (call.getThrowable() != null) {
+                            return;
+                        }
+                        Object original = call.getResult();
                         try {
-                            return insertEntry(chain, original, cl);
+                            call.setResult(insertEntry(call, original, cl));
                         } catch (Throwable t) {
                             // 任何异常都退回原列表——设置页崩是不可接受的
                             GcleanLog.w("原生入口: 插入失败，保留原列表（"
                                     + t.getClass().getSimpleName() + ": " + t.getMessage() + "）");
-                            return original;
+                            call.setResult(original);
                         }
                     });
             dev.gclean.module.HookRegistry.mounted(dev.gclean.module.Constants.CAP_ENTRY);
@@ -136,13 +138,13 @@ public final class NativeSettingsEntry {
         return null;
     }
 
-    private static Object insertEntry(XposedInterface.Chain chain, Object original,
+    private static Object insertEntry(XposedInterface.AfterChain call, Object original,
                                       ClassLoader cl) throws Throwable {
         if (!(original instanceof List)) {
             return original;
         }
         List<?> rows = (List<?>) original;
-        Object provider = chain.getArg(1);
+        Object provider = call.getArg(1);
         if (provider == null || rows.isEmpty()) {
             return original;
         }

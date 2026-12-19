@@ -4,7 +4,7 @@ import java.lang.reflect.Method;
 
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 强制最高画质（1080P）。
@@ -86,7 +86,6 @@ public final class PlayQualityHook {
             }
             try {
                 xposed.hook(m)
-                        .setId("playtuning.configRes." + className.substring(className.lastIndexOf('.') + 1))
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (!HookPrefs.isOn("play.quality")) {
@@ -124,31 +123,33 @@ public final class PlayQualityHook {
         }
         try {
             xposed.hook(m)
-                    .setId("playtuning.supportRes")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                    .intercept(chain -> {
-                        Object r = chain.proceed();
+                    .interceptAfter(call -> {
+                        if (call.getThrowable() != null) {
+                            return;
+                        }
+                        Object r = call.getResult();
                         if (!HookPrefs.isOn("play.quality")
                                 || r == null || !r.getClass().isArray()) {
-                            return r;
+                            return;
                         }
                         int len = java.lang.reflect.Array.getLength(r);
                         if (len == 0) {
-                            return r;
+                            return;
                         }
                         Object first = java.lang.reflect.Array.get(r, 0);
                         if (first == null) {
-                            return r;
+                            return;
                         }
                         Class<?> resEnum = first.getClass();
                         for (int i = 0; i < len; i++) {
                             Object o = java.lang.reflect.Array.get(r, i);
                             if (o != null && QUALITY.equals(((Enum<?>) o).name())) {
-                                return r;   // 已经含 1080P
+                                return;   // 已经含 1080P
                             }
                         }
                         if (!resEnum.isEnum()) {
-                            return r;
+                            return;
                         }
                         // 按原组件类型构造，保证返回类型与声明一致（Resolution[]）
                         Object out = java.lang.reflect.Array.newInstance(resEnum, len + 1);
@@ -156,7 +157,7 @@ public final class PlayQualityHook {
                             java.lang.reflect.Array.set(out, i, java.lang.reflect.Array.get(r, i));
                         }
                         java.lang.reflect.Array.set(out, len, sMaxRes);
-                        return out;
+                        call.setResult(out);
                     });
             return 1;
         } catch (Throwable t) {

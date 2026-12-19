@@ -4,7 +4,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 
 import dev.gclean.module.GcleanLog;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 第一层（配置层）：在宿主把服务端下发的 JSON 反序列化成配置对象之后，
@@ -59,10 +59,12 @@ public final class AdConfigHook {
             }
             try {
                 xposed.hook(method)
-                        .setId(id)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                        .intercept(chain -> {
-                            Object result = chain.proceed();
+                        .interceptAfter(call -> {
+                            if (call.getThrowable() != null) {
+                                return;
+                            }
+                            Object result = call.getResult();
                             if (result != null) {
                                 try {
                                     rewriter.rewrite(result);
@@ -70,7 +72,7 @@ public final class AdConfigHook {
                                     GcleanLog.e("配置改写异常", t);
                                 }
                             }
-                            return result;
+                            call.setResult(result);
                         });
                 installed++;
                 GcleanLog.d("配置层 hook 已安装: Gson.fromJson(" + params[0].getSimpleName()

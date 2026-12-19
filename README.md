@@ -1,6 +1,6 @@
 # 净果 Gclean
 
-红果短剧中插广告拦截模块，基于 LSPosed（libxposed API 102）。
+红果短剧中插广告拦截模块，基于 LSPosed（libxposed API 100，兼容 LSPosed 1.9.x / Vector v2.0）。
 
 拦截项：切集插播、暂停位、片尾、角标、开屏、信息流广告；红包、金币挂件等界面推广元素。激励视频不拦截。
 
@@ -18,7 +18,7 @@
 
 ## 安装
 
-要求 Android 10+、LSPosed 2.x / Vector。
+要求 Android 10+、支持 libxposed API 100 的框架（LSPosed 1.9.x / Vector v2.0 等）。
 
 1. [下载 APK](https://github.com/HarrySuta/gclean/releases/latest) 并安装
 2. 在 LSPosed / Vector 中启用本模块
@@ -31,7 +31,7 @@
 | 项目 | 支持 |
 |---|---|
 | 系统 | Android 10+ |
-| 框架 | LSPosed 2.x / Vector（libxposed API 102） |
+| 框架 | LSPosed 1.9.x / Vector v2.0 等（libxposed API 100） |
 | 目标应用 | 红果短剧 `com.phoenix.read` |
 | 已实测 | 7.4.7.32 |
 
@@ -39,7 +39,7 @@
 
 ## 架构
 
-配置与命令的方向固定为「模块 App 写、注入侧读」。libxposed API 102 的注入侧 remote prefs 是只读实现，写入会抛 `UnsupportedOperationException`。一次性命令由注入侧记录 serial 幂等，不引入第二条通道。
+配置与命令的方向固定为「模块 App 写、注入侧读」。libxposed API 的注入侧 remote prefs 是只读实现，写入会抛 `UnsupportedOperationException`。一次性命令由注入侧记录 serial 幂等，不引入第二条通道。
 
 ## 限制
 

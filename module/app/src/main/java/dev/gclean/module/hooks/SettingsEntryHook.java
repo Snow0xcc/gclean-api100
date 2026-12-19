@@ -16,7 +16,7 @@ import java.lang.reflect.Method;
 import dev.gclean.module.Constants;
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.InHostPanel;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 在红果自己的**设置页**底部加一条「净果设置」入口。
@@ -69,17 +69,17 @@ public final class SettingsEntryHook {
         }
         try {
             xposed.hook(onResume)
-                    .setId("gclean.entry.settings:" + className)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                    .intercept(chain -> {
-                        Object result = chain.proceed();
-                        Object self = chain.getThisObject();
+                    .interceptAfter(call -> {
+                        if (call.getThrowable() != null) {
+                            return;
+                        }
+                        Object self = call.getThisObject();
                         if (self instanceof Activity) {
                             Activity a = (Activity) self;
                             // 等这一帧布局完成，否则 decorView 还没有尺寸
                             a.getWindow().getDecorView().post(() -> attach(a));
                         }
-                        return result;
                     });
             return 1;
         } catch (Throwable t) {

@@ -5,12 +5,22 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Verify libxposed API 100 metadata
+        run: |
+          grep -qx 'minApiVersion=100' module/app/src/main/resources/META-INF/xposed/module.prop
+          grep -qx 'targetApiVersion=100' module/app/src/main/resources/META-INF/xposed/module.prop
+          grep -q 'android:value="100"' module/app/src/main/AndroidManifest.xml
 
       - uses: actions/setup-java@v4
         with:
@@ -19,15 +29,22 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build release APK
+      - name: Build release and debug APKs
         run: |
           cd module
           chmod +x gradlew
-          ./gradlew --console=plain assembleRelease
+          ./gradlew --console=plain assembleRelease assembleDebug
 
-      - name: Upload APK
+      - name: Upload release APK (API 100)
         uses: actions/upload-artifact@v4
         with:
-          name: gclean-release
+          name: gclean-api100-release
           path: module/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload debug APK (API 100, debug-signed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: gclean-api100-debug
+          path: module/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

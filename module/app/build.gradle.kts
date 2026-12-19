@@ -93,7 +93,7 @@ android {
 }
 
 dependencies {
-    compileOnly("io.github.libxposed:api:102.0.0")
+    compileOnly(files("libs/libxposed-api-100.aar"))
     compileOnly("androidx.recyclerview:recyclerview:1.3.2")
 
     implementation("io.github.libxposed:service:101.0.0")

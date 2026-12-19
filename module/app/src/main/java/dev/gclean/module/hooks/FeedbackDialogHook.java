@@ -11,7 +11,7 @@ import dev.gclean.module.Constants;
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
 import dev.gclean.module.HookRegistry;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 「喜欢「红果免费短剧」吗？/ 五星好评」评价弹窗拦截。
@@ -70,12 +70,13 @@ public final class FeedbackDialogHook {
                 m.setAccessible(true);
                 xposed.deoptimize(m);
                 xposed.hook(m)
-                        .setId("sys.feedback." + c.getSimpleName())
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                        .intercept(chain -> {
-                            Object r = chain.proceed();
+                        .interceptAfter(call -> {
+                            if (call.getThrowable() != null) {
+                                return;
+                            }
                             try {
-                                Object self = chain.getThisObject();
+                                Object self = call.getThisObject();
                                 if (self instanceof Dialog
                                         && HookPrefs.isOn(Constants.CAP_SYS_NO_FEEDBACK)) {
                                     Dialog d = (Dialog) self;
@@ -88,7 +89,6 @@ public final class FeedbackDialogHook {
                             } catch (Throwable ignored) {
                                 // 判定失败就让弹窗正常显示
                             }
-                            return r;
                         });
                 n++;
             } catch (Throwable t) {

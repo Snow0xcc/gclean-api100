@@ -1,7 +1,7 @@
 package dev.gclean.module.hooks;
 
 import dev.gclean.module.GcleanLog;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 不走 {@code checkAdAvailable} 的补充广告闸门：短剧 banner、听书。

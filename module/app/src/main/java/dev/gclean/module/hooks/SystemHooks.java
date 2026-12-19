@@ -6,7 +6,7 @@ import dev.gclean.module.Constants;
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
 import dev.gclean.module.HookRegistry;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 系统行为类 hook（本地层，默认只对红果短剧安装）。
@@ -51,7 +51,6 @@ public final class SystemHooks {
             try {
                 xposed.deoptimize(onIntercept);
                 xposed.hook(onIntercept)
-                        .setId("sys.norefresh." + cls.getSimpleName())
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (HookPrefs.isOn(Constants.CAP_SYS_NO_REFRESH)) {
@@ -71,7 +70,6 @@ public final class SystemHooks {
             try {
                 xposed.deoptimize(setEnable);
                 xposed.hook(setEnable)
-                        .setId("sys.norefresh.enable." + cls.getSimpleName())
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (HookPrefs.isOn(Constants.CAP_SYS_NO_REFRESH)) {
@@ -93,7 +91,6 @@ public final class SystemHooks {
             try {
                 xposed.deoptimize(setRefreshing);
                 xposed.hook(setRefreshing)
-                        .setId("sys.norefresh.set." + cls.getSimpleName())
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (HookPrefs.isOn(Constants.CAP_SYS_NO_REFRESH)) {
@@ -124,7 +121,6 @@ public final class SystemHooks {
             try {
                 xposed.deoptimize(m);
                 xposed.hook(m)
-                        .setId("sys.norefresh.detect." + mn)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (HookPrefs.isOn(Constants.CAP_SYS_NO_REFRESH)) {
@@ -172,7 +168,6 @@ public final class SystemHooks {
             try {
                 xposed.deoptimize(m);
                 xposed.hook(m)
-                        .setId("sys.noupdate." + cls.getSimpleName() + "." + mn)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (HookPrefs.isOn(Constants.CAP_SYS_NO_UPDATE)) {
@@ -202,7 +197,6 @@ public final class SystemHooks {
             try {
                 xposed.deoptimize(m);
                 xposed.hook(m)
-                        .setId("sys.noupdate.noop." + cls.getSimpleName() + "." + mn)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (HookPrefs.isOn(Constants.CAP_SYS_NO_UPDATE)) {

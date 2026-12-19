@@ -6,7 +6,7 @@ import dev.gclean.module.Constants;
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
 import dev.gclean.module.HookRegistry;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 从 ZEN（Hgzen 1.1.44）移植的功能实现。
@@ -49,7 +49,6 @@ public final class ZenPortHooks {
             try {
                 xposed.deoptimize(m);
                 xposed.hook(m)
-                        .setId("zen.commentdeclare." + name)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             if (!HookPrefs.isOn(Constants.CAP_PURIFY_COMMENT_DECLARE)) {
@@ -102,7 +101,6 @@ public final class ZenPortHooks {
         try {
             xposed.deoptimize(getHasVipTag);
             xposed.hook(getHasVipTag)
-                    .setId("zen.vipbadge.getHasVipTag")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         if (!HookPrefs.isOn(Constants.CAP_MEMBER_BADGE)) {

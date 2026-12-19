@@ -20,7 +20,7 @@ import io.github.libxposed.api.XposedInterface;
 /**
  * 注入进程侧的配置读取。
  *
- * <p>开关由模块 App 写进「远程文件」（libxposed API 102 的 Remote File：
+ * <p>开关由模块 App 写进「远程文件」（libxposed API 100 的 Remote File：
  * App 侧 {@code XposedService.openRemoteFile}，注入进程侧 {@code XposedModule.openRemoteFile}，
  * 两边是同一份文件，不需要 ContentProvider）。
  *
@@ -150,7 +150,7 @@ public final class HookPrefs {
         sXposed = xposed;
     }
 
-    /** 由模块入口在 onPackageReady 时告知当前进程属于哪个 App。 */
+    /** 由模块入口在 onPackageLoaded 时告知当前进程属于哪个 App。 */
     public static void setPackage(String pkg) {
         sPackage = pkg == null ? "" : pkg;
     }
@@ -282,7 +282,7 @@ public final class HookPrefs {
 
     private static volatile boolean sSourceLogged;
 
-    /** 宿主 Application Context，由模块入口延迟注入（onPackageReady 时还拿不到）。 */
+    /** 宿主 Application Context，由模块入口延迟注入（onPackageLoaded 时还拿不到）。 */
     private static volatile Context sHostCtx;
 
     /** 拿到宿主 Context 后调用；会强制下一次重读配置。 */

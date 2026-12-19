@@ -3,7 +3,7 @@ package dev.gclean.module.hooks;
 import java.lang.reflect.Method;
 
 import dev.gclean.module.GcleanLog;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * hook 小工具：按「类名 + 方法名 + 参数类型名」定位，找不到就安静跳过。
@@ -72,7 +72,6 @@ final class HookUtil {
         }
         try {
             xposed.hook(method)
-                    .setId(id)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         probeOnce(id);
@@ -98,7 +97,6 @@ final class HookUtil {
         }
         try {
             xposed.hook(method)
-                    .setId(id)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         probeOnce(id);
@@ -140,7 +138,6 @@ final class HookUtil {
         }
         try {
             xposed.hook(method)
-                    .setId(id)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         // F2：配置未就绪（Application 未挂）前放行，避免窗口内默认全开把
@@ -171,7 +168,6 @@ final class HookUtil {
         }
         try {
             xposed.hook(method)
-                    .setId(id)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         if (!dev.gclean.module.HookPrefs.isConfigReady()
@@ -213,7 +209,6 @@ final class HookUtil {
         }
         try {
             xposed.hook(m)
-                    .setId(id)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         if (dev.gclean.module.HookPrefs.isConfigReady()

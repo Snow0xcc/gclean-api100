@@ -9,7 +9,7 @@ import java.lang.reflect.Method;
 
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 界面净化：红包、金币挂件、继续看悬浮球、冷启动增长条。
@@ -193,7 +193,6 @@ public final class FloatCleanHook {
         }
         try {
             xposed.hook(method)
-                    .setId("gclean.purify." + purifyKey)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         if (!HookPrefs.isOn(purifyKey)) {

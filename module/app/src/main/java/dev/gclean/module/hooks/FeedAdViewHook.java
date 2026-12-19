@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import dev.gclean.module.GcleanLog;
 import dev.gclean.module.HookPrefs;
-import io.github.libxposed.api.XposedInterface;
+import dev.gclean.module.compat.XposedInterface;
 
 /**
  * 首页推荐流「信息流视频广告」隐藏（移植 FanqieHook 的 {@code HongguoViewHooks}）。
@@ -74,7 +74,6 @@ public final class FeedAdViewHook {
         try {
             xposed.deoptimize(m);
             xposed.hook(m)
-                    .setId("gclean.feedad.hide")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         try {
@@ -144,12 +143,13 @@ public final class FeedAdViewHook {
             try {
                 xposed.deoptimize(target);
                 xposed.hook(target)
-                        .setId("gclean.feedad.measure:" + name)
                         .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                        .intercept(chain -> {
-                            Object r = chain.proceed();
+                        .interceptAfter(call -> {
+                            if (call.getThrowable() != null) {
+                                return;
+                            }
                             try {
-                                Object self = chain.getThisObject();
+                                Object self = call.getThisObject();
                                 if (self instanceof View && HookPrefs.isOn(PREF)) {
                                     View v = (View) self;
                                     if (v.getMeasuredHeight() != 0) {
@@ -172,7 +172,6 @@ public final class FeedAdViewHook {
                             } catch (Throwable ignored) {
                                 // 归零失败不影响原测量结果
                             }
-                            return r;
                         });
                 MEASURE_HOOKED.put(name, 0);
             } catch (Throwable t) {
